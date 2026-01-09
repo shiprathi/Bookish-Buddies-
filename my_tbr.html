@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>My TBR</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+  <style>
+    h1 {
+      text-align: center;
+      margin-top: 40px;
+      color: #d46a92;
+    }
+
+    h2 {
+      margin-left: 40px;
+      margin-top: 30px;
+      color: #f4b6c2;
+    }
+
+    .book-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+      margin: 0 40px 40px 40px;
+    }
+
+    .delete-btn {
+      margin-top: 10px;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 8px;
+      background-color: #f4b6c2;
+      color: #fff;
+      cursor: pointer;
+      transition: 0.3s ease;
+    }
+
+    .delete-btn:hover {
+      background-color: #d46a92;
+    }
+
+    .empty-tbr {
+      text-align: center;
+      margin-top: 60px;
+      font-size: 18px;
+      color: #d46a92;
+      font-style: italic;
+    }
+  </style>
+</head>
+
+<body>
+<header class="navbar">
+  <div class="nav-container">
+   <a href="/" class="logo">
+    <img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="Bookish Buddies Logo" class="logo-img">
+    Bookish Buddies
+</a>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, message in messages %}
+      <div class="flash {{ category }}">
+        {{ message }}
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
+
+    <nav>
+      {% if session.get('user_id') %}
+        <span class="greeting">Hi, {{ session.get('username') }}!</span>
+        <a href="/my_tbr" class="nav-btn">My TBR</a>
+        <a href="/logout" class="nav-btn">Logout</a>
+      {% else %}
+        <a href="/login" class="nav-btn">Login</a>
+        <a href="/signup" class="nav-btn">Sign Up</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+
+  <h1>Your TBR Books</h1>
+<!-- ADD NEW BOOK FORM -->
+<div style="text-align:center; margin: 30px;">
+  <h2>Add a New Book to Your TBR</h2>
+  <form action="{{ url_for('add_tbr') }}" method="POST">
+    <input type="text" name="title" placeholder="Book Title" required>
+    <input type="text" name="author" placeholder="Author Name" required>
+    <input type="text" name="mood" placeholder="Mood" required>
+    <button type="submit" style="padding: 6px 12px; border-radius: 8px; background-color:#d46a92; color:#fff; border:none; cursor:pointer; margin-left:10px;">Add Book</button>
+  </form>
+</div>
+<div style="text-align:center; margin-bottom: 20px;">
+  <a href="{{ url_for('home') }}" 
+     style="padding: 6px 12px; border-radius: 8px; background-color:#f4b6c2; color:#fff; text-decoration:none; transition:0.3s ease;">
+    ← Back
+  </a>
+</div>
+<style>
+  a:hover {
+    background-color: #d46a92;
+  }
+</style>
+
+  {% if moods %}
+    {% for mood, books in moods.items() %}
+      <h2>{{ mood }}</h2>
+
+      <div class="book-grid">
+        {% for book in books %}
+          <div class="book-card {{ mood|lower }}">
+            <h3>{{ book.title }}</h3>
+            <p class="author">{{ book.author }}</p>
+
+            <button 
+              class="delete-btn" 
+              data-id="{{ book.id }}">
+              Delete
+            </button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  {% else %}
+    <p class="empty-tbr">
+      TBR Pile empty, add books to see your TBR books.
+    </p>
+  {% endif %}
+
+  <script>
+    document.querySelectorAll('.delete-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const bookId = btn.dataset.id;
+
+        const res = await fetch(`/delete_tbr/${bookId}`, {
+          method: 'DELETE'
+        });
+
+        const data = await res.json();
+
+        if (data.status === 'success') {
+          location.reload();
+        } else {
+          alert('Failed to delete book');
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>

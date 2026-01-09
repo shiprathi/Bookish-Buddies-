@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Bookish Buddies</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600&family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+</head>
+<body>
+
+<!-- NAVBAR -->
+<header class="navbar">
+  <div class="nav-container">
+    <a href="/" class="logo">
+      <img src="{{ url_for('static', filename='images/logo.jpeg') }}" alt="Bookish Buddies Logo" class="logo-img">
+      Bookish Buddies
+    </a>
+
+    <nav>
+      {% if session.get('user_id') %}
+        <span class="greeting">Hi, {{ session.get('username') }}!</span>
+        <a href="/my_tbr" class="nav-btn">My TBR</a>
+        <a href="/logout" class="nav-btn">Logout</a>
+      {% else %}
+        <a href="/login" class="nav-btn">Login</a>
+        <a href="/signup" class="nav-btn">Sign Up</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <h1 class="logo-text">Bookish Buddies📚</h1>
+  <p class="tagline">Confused about what to read? You are at the right place then📖💗🧸</p>
+</section>
+
+<!-- TBR SECTION -->
+<section class="tbr-section" data-aos="fade-up">
+  <h2>Your TBR Pile📚</h2>
+
+  {% if session.get('user_id') %}
+  <!-- ✅ FIXED: NORMAL FORM -->
+  <form class="tbr-form" action="/add_tbr" method="POST">
+    <input type="text" name="title" placeholder="Book Title" required>
+    <input type="text" name="author" placeholder="Author" required>
+    <input type="text" name="mood" placeholder="Mood (e.g., Happy, Sad)" required>
+    <button type="submit">Add to TBR➕</button>
+  </form>
+  {% else %}
+    <p style="color:pink;">Please login to add books 💗</p>
+  {% endif %}
+
+  <!-- PICK BOOK -->
+  <div class="pick-tbr" style="margin-top:20px;">
+    <input type="text" id="pick-mood" placeholder="Enter your mood to pick a book">
+    <button id="pick-tbr-btn">Pick a Book📖</button>
+  </div>
+
+  <div id="picked-book" style="margin-top:10px; color:pink;"></div>
+</section>
+
+<!-- DASHBOARD LINK -->
+<section class="tbr-dashboard-link">
+  <h2>Your TBR Pile📚</h2>
+  <p>Click below to view all your TBR books and manage them🧸</p>
+  <a href="/my_tbr" class="tbr-btn">View My TBR📚</a>
+</section>
+
+<!-- MOODS -->
+<h2>Choose your current mood</h2> <div class="mood-grid"> <a href="/mood/romantic" class="mood-card"><h3>Romantic❤️</h3><p>Love is in the air.</p></a> <a href="/mood/happy" class="mood-card"><h3>Happy☺️</h3><p>There is light everywhere only if you remember to switch on the light.</p></a> <a href="/mood/fantasy" class="mood-card"><h3>Fantasy🪄</h3><p>There is magic in everyone, just broaden your mind.</p></a> <a href="/mood/sad" class="mood-card"><h3>Sad🫩</h3><p>Crying because of damn dead trees and ink.</p></a> <a href="/mood/motivational" class="mood-card"><h3>Motivational💪🏻</h3><p>Time to get your life together.</p></a> <a href="/mood/thriller" class="mood-card"><h3>Thriller🤯</h3><p>Physically on bed, mentally on a rollercoaster ride of scary emotions.</p></a> </div> </section>
+
+<!-- SCRIPTS -->
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+<script>
+AOS.init({ duration: 1000, once: true });
+
+const USER_LOGGED_IN = "{{ 'true' if session.get('user_id') else 'false' }}";
+
+function requireLogin(){
+  if(USER_LOGGED_IN !== "true"){
+    alert("Please login to use TBR features 💗");
+    window.location.href = "/login";
+    return false;
+  }
+  return true;
+}
+
+// PICK BOOK (unchanged)
+document.getElementById("pick-tbr-btn").addEventListener("click", async () => {
+  if(!requireLogin()) return;
+
+  const mood = document.getElementById("pick-mood").value.trim();
+  if(!mood){
+    document.getElementById("picked-book").innerText = "Enter a mood!";
+    return;
+  }
+
+  const res = await fetch("/pick_tbr", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mood })
+  });
+
+  const data = await res.json();
+  document.getElementById("picked-book").innerText =
+    data.status === "success"
+      ? `You should read "${data.book.title}" by ${data.book.author}`
+      : data.message;
+});
+</script>
+
+</body>
+</html>
